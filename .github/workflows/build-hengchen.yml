@@ -25,25 +25,51 @@ jobs:
         with:
           packages: 'platform-tools'
 
-      - name: Accept Android SDK licenses
-        run: |
-          yes | sdkmanager --licenses > /dev/null || true
-
       - name: Install Android dependencies
         run: |
           sdkmanager --install \
             "platforms;android-36" \
-            "platforms;android-37" \
             "build-tools;35.0.0" \
             "build-tools;36.0.0" \
             "ndk;29.0.14206865" \
             "ndk;28.2.13676358" \
             "cmake;3.22.1"
 
+      - name: Configure Android 36 compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          files = list(Path(".").rglob("build.gradle.kts"))
+
+          for path in files:
+              if ".gradle" in path.parts:
+                  continue
+
+              original = path.read_text(encoding="utf-8")
+              updated = original.replace(
+                  "version = release(37) { minorApiLevel = 1 }",
+                  "version = release(36)"
+              )
+              updated = updated.replace(
+                  "compileSdk = 37",
+                  "compileSdk = 36"
+              )
+              updated = updated.replace(
+                  "targetSdk = 37",
+                  "targetSdk = 36"
+              )
+
+              if updated != original:
+                  path.write_text(updated, encoding="utf-8")
+                  print(f"Patched: {path}")
+
+          PY
+
       - name: Build CarLink APK
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleDebug
+          ./gradlew --no-daemon :app:assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
