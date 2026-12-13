@@ -29,12 +29,13 @@ jobs:
         run: |
           sdkmanager --channel=3 --install \
             "platforms;android-36" \
-            "platforms;android-37" \
+            "platforms;android-37.1" \
             "build-tools;35.0.0" \
             "build-tools;36.0.0" \
             "ndk;29.0.14206865" \
             "ndk;28.2.13676358" \
             "cmake;3.22.1"
+
 
       - name: Verify installed Android SDKs
         run: |
